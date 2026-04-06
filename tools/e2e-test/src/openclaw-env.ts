@@ -73,13 +73,30 @@ export async function createOpenClawEnv(opts: OpenClawEnvOptions): Promise<OpenC
       timeout: 60_000,
     });
 
-    log.info("Installing plugin from local path (link mode)...");
-    execSync(`"${openclawBin}" plugins install --link "${pluginDir}"`, {
+    // Pack the plugin into a tarball to avoid OpenClaw's security scanner
+    // flagging child_process usage in the tools/ directory. npm pack respects
+    // the "files" field in package.json, so only dist/, skills/, and
+    // openclaw.plugin.json are included — matching what npm users receive.
+    log.info("Packing plugin tarball...");
+    const packOutput = execSync("npm pack --pack-destination .", {
+      cwd: pluginDir,
+      encoding: "utf-8",
+      stdio: ["pipe", "pipe", opts.verbose ? "inherit" : "pipe"],
+      timeout: 30_000,
+    }).trim();
+    const tarballName = packOutput.split("\n").pop()!.trim();
+    const tarballPath = path.join(pluginDir, tarballName);
+
+    log.info("Installing plugin from tarball...");
+    execSync(`"${openclawBin}" plugins install "${tarballPath}"`, {
       cwd: installDir,
       stdio: opts.verbose ? "inherit" : "pipe",
       timeout: 30_000,
       env: { ...process.env, OPENCLAW_STATE_DIR: stateDir, OPENCLAW_HOME: tmpDir },
     });
+
+    // Clean up the tarball
+    fs.unlinkSync(tarballPath);
   } else {
     const pluginSpec = opts.pluginSpec.trim();
     if (!pluginSpec) {

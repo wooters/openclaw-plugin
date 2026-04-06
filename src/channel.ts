@@ -6,11 +6,8 @@ import type {
   OpenClawConfig,
   ReplyPayload,
 } from "openclaw/plugin-sdk";
-import {
-  createReplyPrefixOptions,
-  DEFAULT_ACCOUNT_ID,
-  normalizeAccountId,
-} from "openclaw/plugin-sdk";
+import { DEFAULT_ACCOUNT_ID, normalizeAccountId } from "openclaw/plugin-sdk/account-id";
+import { createReplyPrefixOptions } from "openclaw/plugin-sdk/channel-runtime";
 import { validateConfig } from "./config.js";
 import { getCrabCallrRuntime } from "./runtime.js";
 import type {
